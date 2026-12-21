@@ -68,10 +68,10 @@
       }
       c.restore();
     }
-    function rope(x,y){
+    function rope(x,y,length=y){
       local(x,y,1,()=>{
-        arc(0,4,10,'#d79a4f');arc(0,4,8,'#230d03');box(-5,-y-3,10,y+6,'#552918',3);
-        for(let j=-y-5;j<4;j+=7){
+        arc(0,4,10,'#d79a4f');arc(0,4,8,'#230d03');box(-5,-length-3,10,length+6,'#552918',3);
+        for(let j=-length-5;j<4;j+=7){
           poly([[-3,j+4],[3,j]],'#ab6539',5);poly([[-4,j+4],[2,j]],'#ffce82',2);
         }
         for(let i=0;i<4;i++)box(-7,-12-i*4,14,4,grad(-12-i*4,4,['#ffe4a2','#91512d']),2);
@@ -278,8 +278,8 @@
       local(x,y,k,()=>{
         shadow();box(0,0,262,107,grad(0,105,['#ffda9c','#90441c','#ebbb7b']),13);stop();
         box(4,4,254,99,'#211c17',11);box(7,7,248,93,'#b28752',8,1.3);
-        word(msg('ORDER #4','訂單 #4'),20,30,26,cream,'left',129,'Space');
-        word(clock(s),241,28,36,s<=10?'#ff6e42':gold,'right',104,'Space');
+        word(msg('ORDER #4','訂單 #4'),18,30,23,cream,'left',129,'Space');
+        word(clock(s),242,28,33,s<=10?'#ff6e42':gold,'right',104,'Space');
         segments(21,55,220,17,Math.ceil(f*.2),20,f>45?0:f>25?2:1);
         word(msg('FRESHNESS  ','新鮮度  ')+f+'%',131,88,17.5,f>45?green:cream,'center',201,'Space');
       });
@@ -361,12 +361,12 @@
       }
       const k=P?min(.75,W/612):min(W/1390,H/780);
       const pad=P?14:32*k,top=P?20:31*k;
-      rank(pad,top,k);progress(pad+2,top+115*k,k);
+      rank(race.place,pad,top,k);progress(pad+2,top+115*k,k);
       order(W-pad-262*k,top,k);
       const ps=P?52:max(53,55*k);
       if(S.mode!=='rollout')tool('pause',P?W*.481:W-pad-262*k-ps*.73,top+(P?25:ps*.52),ps,msg('Pause','暫停'));
       const g=P?.57:k*(S.touch?.74:.97);
-      const low=S.touch?H-(P?159:165):H-28;
+      const low=S.touch?H-(P?143:153):H-28;
       speed(W-23-97*g,low-90*g,g);
       balance(22+119*g,low+101*g,g);
       if(S.touch&&S.mode!=='rollout'){
@@ -375,7 +375,7 @@
         touchKey('right',3*a+24,H-a-21,a,msg('Right','右'));
         touchKey('boost',W-a-14,H-a-20,a,msg('BOOST','衝刺'));
         touchKey('jump',W-3*a-20,H-a-21,a,msg('JUMP','跳躍'));
-        touchKey('brake',W-a-14,H-2*a-b-29,b,msg('BRAKE','煞車'));
+        touchKey('brake',P?W*.5:W-5*a-26,H-a-21,b,msg('BRAKE','煞車'));
       }
       if(S.mode==='countdown'||race.time<.65){
         const s=S.mode==='countdown'?Math.ceil(S.count):msg('GO!','衝！');
@@ -395,7 +395,7 @@
         const label=msg('← →  STEER      ↑  JUMP      ↓  BRAKE      SPACE  BOOST','← → 轉向       ↑ 跳躍       ↓ 煞車       空白鍵 衝刺');
         const w=min(W*.56,540);box(W*.5-w/2,H-63,w,43,'#271307db',13);word(label,W*.5,H-43,20,cream,'center',w-24,'Space');
       }
-      if(S.mode==='rollout')word(race.result.outcome==='served'?msg('SERVED!','上菜！'):msg('TIME OUT','送餐失敗'),W/2,H*.36,96,gold,'center',W*.77,'Barlow',9,.08);
+      if(S.mode==='rollout')word(race.result.outcome==='served'?msg('SERVED!','上菜！'):race.result.outcome==='late'?msg('TIME OUT','送餐超時'):msg('SPOILED!','不新鮮了！'),W/2,H*.36,96,gold,'center',W*.77,'Barlow',9,.08);
     }
     function help(){
       box(0,0,W,H,'#140604bc');
@@ -442,12 +442,12 @@
       const h=pause?480:582,k=min(1.17,(W-36)/556,(H-46)/h),x=W*.5-278*k,y=H*.5-h*.5*k;
       local(x,y,k,()=>{
         plank(0,0,556,h);
-        rope(55,6);rope(501,6);
+        rope(55,6,y/k+6);rope(501,6,y/k+6);
         if(pause){
           word(msg('PAUSED','暫停'),278,68,64,cream,'center',455,'Barlow',5);
           word(zones[S.race.zone][+S.zh]+'   /   '+clock(max(0,90-Math.floor(S.race.time))),278,124,23,gold,'center',442,'Space');
         }else{
-          const label=won?r.place===1?msg('FIRST CLASS!','冠軍！'):msg('ORDER SERVED!','上菜成功！'):r.outcome==='late'?msg('TOO LATE!','超時！'):msg('OUT OF FRESHNESS','壽司不新鮮了');
+          const label=won?r.place===1?msg('FIRST TO THE TABLE!','搶先上桌！'):msg('ORDER SERVED!','上菜成功！'):r.outcome==='late'?msg('TOO LATE!','超時！'):msg('OUT OF FRESHNESS','壽司不新鮮了');
           word(label,278,63,57,cream,'center',456,'Barlow',4,.06);
           word(names[S.id][+S.zh]+'   /   '+msg('ORDER 04','訂單 04'),278,108,20,gold,'center',480,'Space');
           box(34,144,488,102,'#31150ebd',12);
@@ -455,7 +455,7 @@
           for(let i=0;i<3;i++){
             const x=117+i*159;
             word(labels[i],x,170,19,dim,'center',137,'Space');
-            word([r.place+' / 8',r.integrity+'%',clock(r.time)+'.'+num(Math.floor(r.time*100)%100)][i],x,211,39,i===1?green:white,'center',135);
+            word([r.place+' / 8',r.integrity+'%',clock(r.time)+'.'+num(Math.floor(r.time*100)%100)][i],x,211,39,i===1?(r.integrity>45?green:'#ffb279'):white,'center',135);
           }
           word(msg('SCORE  ','分數  ')+r.score,278,292,55,gold);
           word(S.newBest?msg('NEW BEST!','新紀錄！'):msg('BEST   ','最佳成績   ')+(S.best||0),278,345,23,cream,'center',440,'Space');

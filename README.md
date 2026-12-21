@@ -4,9 +4,13 @@
 
 Eight dishes. One order. You have 90 seconds to reach VIP Booth 4 with your topping still fresh. Race from the izakaya counter through the tea room, hot kitchen, express line and night terrace before the last sprint to the booth.
 
+![The salmon plate boosts through a turn alongside four rivals, with a miniature train overhead.](art/racing.jpg)
+
 ## Play
 
 Open **index.html** in a WebGL browser, pick your plate and select **Roll Out!** The belt takes care of forward movement. Click and drag the featured dish to inspect it. Select **?** for instructions or **繁** for Traditional Chinese.
+
+![Choose a plate at the counter and compare speed, balance, weight and wasabi capacity.](art/choose.jpg)
 
 | Plate | Advantage |
 | --- | --- |
@@ -55,4 +59,4 @@ node --test tests/*.test.cjs
 
 The first command produces **Dude-Thats-My-Sushi.html**, a self-contained offline game. The tests exercise race physics at 120 Hz, AI competition, scoring, collisions, boosts, controls, local settings and packaging. The browser smoke test additionally uses Playwright Core and Google Chrome.
 
-Three.js r128 is distributed under MIT. Barlow Condensed and Space Grotesk use the SIL Open Font License. License texts are in vendor and the portable build. The title and counter background are original AI-generated art. Plate models, restaurant geometry, conveyor reflections, effects and music are generated at runtime. The game uses the input and packaging framework from Jolly Chubby Studio’s *Dude, Where’s My Bag?*.
+Three.js r128 is distributed under MIT. Barlow Condensed and Space Grotesk use the SIL Open Font License. License texts are in vendor and the portable build. The two previews above are offscreen renders of the game. The title and counter background are original AI-generated art. Plate models, restaurant geometry, conveyor reflections, effects and music are generated at runtime. The game uses the input and packaging framework from Jolly Chubby Studio’s *Dude, Where’s My Bag?*.

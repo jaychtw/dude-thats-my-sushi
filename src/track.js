@@ -132,7 +132,7 @@
         gl_FragColor=vec4(mix(rgb,vec3(.61,.37,.22),smoothstep(26.,96.,dist)),1.);
       }`
    });
-   const pieces=[strip(route,Array.from({length:13},(_,i)=>[(i-6)*11.3/12,0,i/12]),mat,11.3)];
+   const pieces=[strip(route,Array.from({length:23},(_,i)=>[(i-11)*11.3/22,0,i/22]),mat,11.3)];
    const rail=new T.MeshBasicMaterial({map:image(128,512,handrail),side:T.DoubleSide});
    for(let d of [-1,1])pieces.push(strip(route,[[5.58,-.62,0],[5.58,.072,.18],[5.62,.15,.29],[5.67,.17,.41],[5.86,.17,.63],[5.93,.116,.8],[5.93,-.62,1]].map(([x,y,u])=>[x*d,y,u]),rail,5.65));
    surface.add(...pieces);gate(surface,route,1.65,false);gate(surface,route,1080,true);

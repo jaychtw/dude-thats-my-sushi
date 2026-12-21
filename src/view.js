@@ -59,7 +59,7 @@
       let yaw=route.yaw(r.s);
       for(let i=0;i<n;i++){
         const p=pool[finger++%capacity],d=Math.random()>.5?1:-1;
-        p.a=along(r.s-.68,r.x+r.radius*.75*d,.086);
+        p.a=along(r.s-.57,r.x+r.radius*.72*d,.085);
         p.life=.09+.28*Math.random();p.start=p.life;
         const u=d*(Math.random()-.25)*(boost?2:6),v=2+Math.random()*8;
         p.v=new T.Vector3(cos(yaw)*u+sin(yaw)*v,Math.random()*(boost?1.5:3),-sin(yaw)*u+cos(yaw)*v);
@@ -79,7 +79,7 @@
         light.scale.set(.92+k*.52,.53+k*.15,1);
         light.position.copy(along(r.s-.74, r.x+r.radius*.77*side,.095));
       }
-      if(r.speed>4&&dt>0)spray(r,Math.ceil(dt*(boosted?295:sliding>0?255:35)),boosted);
+      if(r.speed>4&&dt>0)spray(r,Math.ceil(dt*(boosted?440:sliding>0?380:65)),boosted);
       let j=0;
       for(let a of pool){
         if(a.life<=0)continue;
@@ -87,7 +87,7 @@
         const p=a.a,v=a.v,f=clamp(a.life/a.start);
         a.v.y-=9*dt;p.addScaledVector(v,dt);
         verts[j]=p.x;verts[j+1]=p.y;verts[j+2]=p.z;
-        verts[j+3]=p.x-v.x*.023;verts[j+4]=p.y-v.y*.023;verts[j+5]=p.z-v.z*.023;
+        verts[j+3]=p.x-v.x*.045;verts[j+4]=p.y-v.y*.035;verts[j+5]=p.z-v.z*.045;
         for(let k=0;k<3;k++){cols[j+k]=a.rgb[k]*f;cols[j+3+k]=a.rgb[k]*f*.074;}
         j+=6;
       }
@@ -95,6 +95,33 @@
     }};
   }
   const route=SushiRoute;
+  // One small pool of rising vapor follows the nearest hot-water taps.
+  function steam(scene){
+    const map=paintTexture(128,128,c=>{
+      for(let i=0;i<57;i++){
+        const x=64+sin(i*17)*25*cos(i*2),y=64+cos(i*5.3)*23;
+        const g=c.createRadialGradient(x,y,0,x,y,23+sin(i)*10);
+        g.addColorStop(0,'rgba(255,249,239,.215)');g.addColorStop(1,'rgba(255,248,232,0)');
+        c.fillStyle=g;c.fillRect(0,0,128,128);
+      }
+    });
+    const wisps=Array.from({length:16},()=>{
+      const p=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
+      scene.add(p);return p;
+    });
+    return (s,t)=>{
+      let first=Math.floor((s-10)/36);
+      wisps.forEach((p,i)=>{
+        let tap=10+36*(first+Math.floor(i/8)),d=tap-s;
+        p.visible=d>=-.6&&d<32;if(!p.visible)return;
+        const age=(t*.81+i/8+.15*Math.cos(tap))%1;
+        p.position.copy(along(tap+sin(i*1.82)*.3,-6.8+1.9*age+sin(t*2+i)*age*.41,1.47-.75*sin(age*3.7)+age*1.39));
+        p.scale.set(1.3+age*2.8,1.3+age*3.45,1);
+        p.material.rotation=t*.61+i*2.7;
+        p.material.opacity=.157*sin(PI*age)*clamp((32-d)/13);
+      });
+    };
+  }
   function along(s,x,y){return new T.Vector3(route.x(s)+x,y,-s);}
   function paintTexture(w,h,painter){
     const el=document.createElement('canvas');el.width=w;el.height=h;painter(el.getContext('2d'));
@@ -111,12 +138,12 @@
     const scene=new T.Scene(),lights=lightScene(scene,env);
     scene.fog=new T.Fog(new T.Color(0xb57950).convertSRGBToLinear(),33,110);
     scene.background=new T.Color(0x4b291d).convertSRGBToLinear();
-    let restaurant,track,hazards,fx,loaded=false,hero=-1,smoothedX=0,smoothedY=0;
+    let restaurant,track,hazards,fx,vapor,loaded=false,hero=-1,smoothedX=0,smoothedY=0;
     const visuals=[];
     function load(){
       if(loaded)return;
       restaurant=SushiRestaurant.create(scene,route);track=SushiTrack.create(scene,route);
-      hazards=SushiHazards.create(scene,route);fx=effects(scene);
+      hazards=SushiHazards.create(scene,route);fx=effects(scene);vapor=steam(scene);
       for(let i=0;i<8;i++){
         const holder=new T.Group(),spot=new T.Mesh(quad,shadow.clone());
         spot.rotation.x=-PI/2;spot.position.y=.023;
@@ -150,7 +177,7 @@
       lights.fill.color.setRGB(.94-night*.42,.96-night*.2,1);
       lights.hemi.intensity=1.4+.12*cos(s*.349)-night*.3;
       scene.fog.color.setRGB(.36-.24*night,.175-.13*night,.097+.09*night);
-      restaurant.update(s,t);track.update(s,t,night);hazards.update(race);
+      restaurant.update(s,t);track.update(s,t,night);hazards.update(race);vapor(s,t);
       const w=renderer.domElement.width,h=renderer.domElement.height,ratio=w/h;
       const portrait=clamp((1.42-ratio)/.97);
       smoothedX+=(p.x-smoothedX)*(1-Math.exp(-dt*12));
@@ -159,10 +186,10 @@
       const rush=calm?0:clamp((p.speed-14.6)/6.85);
       const offset=5.44+portrait*2.12+rush*.32;
       const a=route.yaw(s),turn=route.yaw(s+6)-route.yaw(s-1);
-      const follow=smoothedX*(.78+portrait*.14);
-      const cam=along(s-offset*cos(a),follow+sin(a)*offset-(route.x(s-offset*cos(a))-route.x(s)),
-                      2.32+portrait*.94+smoothedY*.61+kick*sin(t*78));
-      const look=along(s+5.4,smoothedX*(.5+portrait*.21),.59+smoothedY*.29+portrait*.3);
+      const follow=smoothedX+(p.x-smoothedX)*portrait*.49;
+      const cam=new T.Vector3(route.x(s)+follow*(.78+portrait*.215)+sin(a)*offset,
+                      2.32+portrait*.94+smoothedY*.61+kick*sin(t*78),-s+offset*cos(a));
+      const look=along(s+5.4,follow*(.5+portrait*.45),.59+smoothedY*.29+portrait*.3);
       camera.position.copy(cam);camera.aspect=ratio;camera.fov=48+portrait*14+rush*5.4;
       camera.updateProjectionMatrix();camera.lookAt(look);
       camera.rotation.z+=calm?0:p.lean*.04+kick*.079*cos(t*75)+turn*.14;
@@ -174,8 +201,14 @@
         const jitter=sin(t*28+r.i)*.005*min(1,r.speed/8);
         const bend=clamp((route.yaw(dist+2)-route.yaw(dist-2))*r.speed*r.speed*.004,-.096,.096);
         const lean=r.lean*.115-bend+jitter;
-        const tilt=r.dy*.017-r.tilt*.39+(r.onBoost?.042:0);
-        holder.position.copy(along(dist,r.x,.019+r.y+max(.0,Math.hypot(tilt,lean)*1.02-.044)));
+        let lift=0;
+        for(const o of race.objects){
+          if(o.s-dist>3.4)break;
+          if(o.type!=='ramp'||dist-o.s>1.85||abs(o.x-r.x)>o.w+.5)continue;
+          lift=.30*clamp((dist-o.s+3.2)/3.2)*clamp((o.s+1.85-dist)/1.85);
+        }
+        const tilt=r.dy*.017-r.tilt*.39+(r.onBoost?.042:0)+(lift>0&&r.y===0?.078:0);
+        holder.position.copy(along(dist,r.x,.019+r.y+lift+max(.0,Math.hypot(tilt,lean)*1.02-.044)));
         holder.rotation.set(tilt,route.yaw(dist)-r.lean*.21+r.roll+sin(t*25)*r.bump*.31-2*PI*r.slip/.66,lean,'YXZ');
         const food=dish.userData.food;
         food.rotation.z=r.wobble;food.position.x=-r.wobble*.39;
