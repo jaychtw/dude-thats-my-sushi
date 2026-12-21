@@ -1,11 +1,11 @@
-name: Render the studio cover
+name: Verify the live studio release
 on:
   push:
     branches: [release/sushi-artwork]
 permissions:
   contents: read
 jobs:
-  cover:
+  live:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -16,9 +16,4 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --no-package-lock --no-audit --no-fund --ignore-scripts playwright-core@1.56.1
-      - run: node tools/pack.cjs && node tools/cover.cjs
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sushi-covers
-          path: sushi-*.webp
-          retention-days: 3
+      - run: node tools/check-live.cjs
