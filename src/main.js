@@ -5,10 +5,22 @@
   const hud=$('hud'),world=$('world'),background=$('background'),poster=$('poster'),controls=$('controls'),main=$('game');
   const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem('sushi4.'+key)??'null')??fallback;}catch{return fallback;}};
   const save=(k,v)=>{try{localStorage.setItem('sushi4.'+k,JSON.stringify(v));}catch{}};
+  const {languages,translate,names,zones}=SushiText;
+  const supports=lang=>languages.some(l=>l.code===lang);
+  function initialLanguage(){
+    const requested=new URL(location.href).searchParams.get('lang');
+    if(supports(requested))return requested;
+    const saved=read('lang',null);
+    if(supports(saved))return saved;
+    // The original release only stored a boolean after an explicit switch.
+    const legacy=read('zh',null);
+    if(typeof legacy==='boolean')return legacy?'zh-Hant':'en';
+    return /^ja(-|$)/i.test(navigator.language)?'ja':'en';
+  }
   const sound=SushiAudio(),ui=makeUI(hud,poster,$('logo'));
   const S={mode:'choose',race:null,id:0,hover:'',t:0,turn:0,held:{},count:0,roll:0,
     canFull:!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),
-    muted:read('muted',false),zh:read('zh',false),best:read('best',0),newBest:false,
+    muted:read('muted',false),lang:initialLanguage(),best:read('best',0),newBest:false,
     calm:matchMedia('(prefers-reduced-motion: reduce)').matches,touch:matchMedia('(pointer: coarse)').matches||navigator.maxTouchPoints>0};
   sound.mute(S.muted);
   let width,height,pixel,renderer,view,stamp='',lastTime=0,accum=0,dirty=true,jumpQueued=false,drag=null,quality=1,lowFrames=0,cleanFrames=0,startStamp=0;
@@ -16,27 +28,33 @@
   const raceMode=()=>['race','countdown'].includes(S.mode);
   const running=()=>raceMode()||S.mode==='rollout';
   const say=s=>$('status').textContent=s;
-  const label=(en,zh)=>S.zh?zh:en;
+  const label=(en,zh,ja)=>translate(S.lang,en,zh,ja);
+  const announcePause=()=>say(label('Paused','暫停','一時停止中'));
   const release=()=>{keys.clear();down.clear();S.held={};jumpQueued=false;drag=null;};
   const fail=err=>{
     console.error(err);$('boot').hidden=false;
-    $('boot').textContent=label('The 3D view could not start. Please open this file in a WebGL-enabled browser and reload.','無法啟動 3D 畫面。請在支援 WebGL 的瀏覽器中重新開啟遊戲。');
+    $('boot').textContent=label('The 3D view could not start. Please open this file in a WebGL-enabled browser and reload.','無法啟動 3D 畫面。請在支援 WebGL 的瀏覽器中重新開啟遊戲。','3D画面を表示できませんでした。WebGL対応のブラウザで開き直してください。');
   };
   function setMode(m){
     S.mode=m;dirty=true;stamp='';S.hover='';release();lastTime=0;accum=0;
     const music=m==='results'?(S.race.result.outcome==='served'?'win':'lose'):m==='pause'?'pause':running()?m==='countdown'?'countdown':'race':m==='loading'?'pause':'menu';
     sound.mode(music);
     if(m==='choose'){S.slide=0;S.turn=0;S.race=null;announcePlate();}
-    if(m==='pause')say(label('Paused','暫停'));
+    if(m==='pause')announcePause();
     
     if(m==='results'){
       const r=S.race.result;
       S.newBest=r.score>S.best;
       if(S.newBest){S.best=r.score;save('best',S.best);}
-      say(label('Place '+r.place+'. '+r.integrity+' percent fresh. Score '+r.score,'第 '+r.place+' 名，新鮮度 '+r.integrity+'%，分數 '+r.score));
+      say(label('Place '+r.place+'. '+r.integrity+' percent fresh. Score '+r.score,'第 '+r.place+' 名，新鮮度 '+r.integrity+'%，分數 '+r.score,
+        r.place+'位、鮮度'+r.integrity+'％、スコア'+r.score+'点。'));
     }
   }
-  function announcePlate(){say(plateNames[S.id][+S.zh]+label('. Press Enter to race.','，按 Enter 出發。'));}
+  function announcePlate(){
+    const hint=S.touch?label('. Tap Roll Out to race.','，點選「出發」開始比賽。','。「スタート」をタップ。')
+      :label('. Press Enter to race.','，按 Enter 出發。','。Enterキーでスタート。');
+    say(label(...names[S.id])+hint);
+  }
   function pick(i){
     let n=(i+5)%5;S.dir=(n-S.id+5)%5>2?-1:1;S.slide=S.calm?0:.28;S.id=n;S.turn=0;stamp='';dirty=true;sound.fx('select');announcePlate();
   }
@@ -67,13 +85,13 @@
     sound.fx(name,value,material);const p=S.race.me;
     switch(name){
       case 'pass':view.spray(p,10);break;
-      case 'hit':if(material==='soy'){message(label('SOY SLIP!','醬油打滑！'),'#ffc062');break;}view.spray(p,67);message('−'+value+'%  '+label('IMPACT','碰撞'),'#ff9863',.75);break;
-      case 'repair':message(value?'+'+value+'%  '+label('FRESHNESS','新鮮度'):label('FRESH!','新鮮滿點！'),'#59ffb2');break;
-      case 'pad':message(label('WASABI RUSH!','山葵衝刺！'),'#b4ff65',.8);break;
-      case 'jump':if(value)message(label('SUSHI SPIN!','壽司迴旋！'));break;
+      case 'hit':if(material==='soy'){message(label('SOY SLIP!','醬油打滑！','しょうゆでスリップ！'),'#ffc062');break;}view.spray(p,67);message('−'+value+'%  '+label('IMPACT','碰撞','衝突！'),'#ff9863',.75);break;
+      case 'repair':message(value?'+'+value+'%  '+label('FRESHNESS','新鮮度','鮮度'):label('FRESH!','新鮮滿點！','鮮度満タン！'),'#59ffb2');break;
+      case 'pad':message(label('WASABI RUSH!','山葵衝刺！','わさびブースト！'),'#b4ff65',.8);break;
+      case 'jump':if(value)message(label('SUSHI SPIN!','壽司迴旋！','寿司スピン！'));break;
       case 'land':view.spray(p,46);break;
-      case 'gate':message('0'+(value+1)+'   /   '+zoneNames[value][+S.zh],null,1.45);break;
-      case 'alert':message(label('LAST ORDER!','最後點餐！'),'#ff6932',1.5);break;
+      case 'gate':message('0'+(value+1)+'   /   '+label(...zones[value]),null,1.45);break;
+      case 'alert':message(label('LAST ORDER!','最後點餐！','ラストオーダー！'),'#ff6932',1.5);break;
     }
   }
   function prepare(to){
@@ -98,7 +116,21 @@
   const holdable=['left','right','boost','jump','brake'];
   function handle(id){
     if(id==='mute'){S.muted=!S.muted;sound.mute(S.muted);save('muted',S.muted);dirty=true;return;}
-    if(id==='lang'){S.zh=!S.zh;save('zh',S.zh);language();dirty=true;sound.fx('select');return;}
+    if(id.startsWith('lang-')){
+      const lang=id.slice(5);
+      if(!supports(lang))return;
+      save('lang',lang);
+      const url=new URL(location.href);
+      if(url.searchParams.has('lang')&&url.searchParams.get('lang')!==lang){
+        url.searchParams.set('lang',lang);
+        try{history.replaceState(history.state,'',url);}catch{} // Some file: viewers disallow URL changes.
+      }
+      if(lang!==S.lang){
+        S.lang=lang;S.note=null;language();dirty=true;sound.fx('select');
+        if(S.mode==='pause')announcePause();else announcePlate();
+      }
+      return;
+    }
     if(id==='full'){
       if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen)?.call(document)?.catch?.(()=>{});
       else (main.requestFullscreen||main.webkitRequestFullscreen)?.call(main)?.catch?.(()=>{});
@@ -120,9 +152,16 @@
     }
   }
   function language(){
-    document.documentElement.lang=S.zh?'zh-Hant':'en';
-    controls.setAttribute('aria-label',label('Game controls','遊戲操作'));
-    $('guide').textContent=label('Choose a plate and race to VIP Booth 4. Steer with left and right, jump with up, brake with down and hold Space to boost. Press Escape to pause. Press M to mute.','選擇壽司後前往 VIP 4 號桌。左右鍵操控，上鍵跳躍，下鍵煞車，按住空白鍵加速。Esc 暫停，M 靜音。');
+    document.documentElement.lang=S.lang;
+    const title=label("Dude, That's My Sushi!",'老兄，那是我的壽司！','おい、それ俺の寿司だぞ！');
+    document.title=title;
+    main.setAttribute('aria-label',title);
+    $('title').textContent=title;
+    $('boot').textContent=title;
+    controls.setAttribute('aria-label',label('Game controls','遊戲操作','ゲーム操作'));
+    $('guide').textContent=label('Choose a plate and race to VIP Booth 4. Steer with left and right, jump with up, brake with down and hold Space to boost. Press Escape to pause. Press M to mute.','選擇壽司後前往 VIP 4 號桌。左右鍵操控，上鍵跳躍，下鍵煞車，按住空白鍵加速。Esc 暫停，M 靜音。',
+      S.touch?'お皿を選んで90秒以内にVIP席の4番卓へ。画面左の矢印で左右に移動。ブレーキとジャンプは画面下のボタン。わさびブーストは長押し。画面上部のボタンで一時停止。'
+      :'お皿を選んで90秒以内にVIP席の4番卓へ。左右キーで移動、上キーでジャンプ、下キーでブレーキ。スペースキーを押し続けるとわさびブースト。Escキーで一時停止、Mキーで消音。');
   }
   function held(){
     S.held={};
@@ -153,6 +192,11 @@
       if(el.getAttribute('aria-label')!==b.label)el.setAttribute('aria-label',b.label);
       const css='left:'+b.x+'px;top:'+b.y+'px;width:'+b.w+'px;height:'+b.h+'px';
       if(el.dataset.geo!==css){el.style.cssText=css;el.dataset.geo=css;}
+      if(b.id.startsWith('lang-')){
+        const lang=b.id.slice(5),pressed=String(S.lang===lang);
+        if(el.lang!==lang)el.lang=lang;
+        if(el.getAttribute('aria-pressed')!==pressed)el.setAttribute('aria-pressed',pressed);
+      }
       if(b.id.startsWith('plate'))el.setAttribute('aria-pressed',+b.id.slice(-1)===S.id?'true':'false');
     }
   }
@@ -167,7 +211,7 @@
       renderer.setClearColor(0,0);renderer.clear();
       models.forEach(m=>view.preview(...m));
     }else if(race){
-      renderer.clear();view.draw(S.race,dt,S.calm,S.roll,quality);
+      renderer.clear();view.draw(S.race,dt,S.calm,S.roll,quality,S.lang);
     }
     sync(buttons);dirty=false;
   }
@@ -177,7 +221,7 @@
       S.t+=dt;if(S.slide>0)S.slide=Math.max(0,S.slide-dt);
       if(S.mode==='countdown'){
         const before=Math.ceil(S.count);S.count=Math.max(0,S.count-dt);
-        if(S.count<=0){S.mode='race';sound.mode('race');sound.fx('go');say(label('Go!','出發！'));}
+        if(S.count<=0){S.mode='race';sound.mode('race');sound.fx('go');say(label('Go!','出發！','出発！'));}
         else if(before!==Math.ceil(S.count))sound.fx('beep');
       }
       if(S.mode==='race'){
@@ -250,7 +294,8 @@
   world.addEventListener('webglcontextrestored',()=>{renderer=null;setup();if(S.race)view.reset(S.race);dirty=true;});
   addEventListener('resize',resize);
   try{
+    language();
     await Promise.all([poster.decode(),$('logo').decode(),document.fonts.load('800 64px Barlow').catch(()=>{}),document.fonts.load('800 24px Space').catch(()=>{})]);
-    language();resize();setup();setMode('choose');$('boot').hidden=true;requestAnimationFrame(tick);
+    resize();setup();setMode('choose');$('boot').hidden=true;requestAnimationFrame(tick);
   }catch(err){fail(err);}
 })();

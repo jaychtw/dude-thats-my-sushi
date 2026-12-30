@@ -168,7 +168,7 @@
       size*=1.30;renderer.setViewport(cx-size/2,height-cy-size/2,size,size);
       renderer.clearDepth();renderer.render(shop,modelCam);
     }
-    function draw(race,dt,calm=false,rollout=0,quality=1){
+    function draw(race,dt,calm=false,rollout=0,quality=1,lang='en'){
       if(!loaded||hero!==race.id)reset(race);
       const p=race.me,s=p.s+rollout,t=race.time;
       const night=clamp(min((s-686)/44,(906-s)/30));
@@ -177,7 +177,7 @@
       lights.fill.color.setRGB(.94-night*.42,.96-night*.2,1);
       lights.hemi.intensity=1.4+.12*cos(s*.349)-night*.3;
       scene.fog.color.setRGB(.36-.24*night,.175-.13*night,.097+.09*night);
-      restaurant.update(s,t);track.update(s,t,night);hazards.update(race);vapor(s,t);
+      restaurant.update(s,t);track.update(s,t,night,lang);hazards.update(race);vapor(s,t);
       const w=renderer.domElement.width,h=renderer.domElement.height,ratio=w/h;
       const portrait=clamp((1.42-ratio)/.97);
       smoothedX+=(p.x-smoothedX)*(1-Math.exp(-dt*12));

@@ -8,7 +8,7 @@ Eight dishes. One order. You have 90 seconds to reach VIP Booth 4 with your topp
 
 ## Play
 
-Open **index.html** in a WebGL browser, pick your plate and select **Roll Out!** The belt takes care of forward movement. Click and drag the featured dish to inspect it. Select **?** for instructions or **繁** for Traditional Chinese.
+Open **index.html** in a WebGL browser, pick your plate and select **Roll Out!** The belt takes care of forward movement. Click and drag the featured dish to inspect it. Select **?** for instructions. On the plate selection and pause screens, **EN**, **繁** and **日** switch between English, Traditional Chinese and Japanese. Your choice is saved on this device. Japanese browsers start in Japanese on a first visit. [Play in Japanese](https://jollychubbystudio.com/dude-thats-my-sushi/?lang=ja) to open the game in Japanese without replacing a saved preference.
 
 ![Choose a plate at the counter and compare speed, balance, weight and wasabi capacity.](art/choose.jpg)
 
@@ -47,6 +47,12 @@ Quick direction changes make toppings sway and reduce grip. Pink pickled ginger 
 選一盤壽司，在 90 秒內搶先送達 VIP 4 號桌。左右鍵轉向，上鍵跳躍，下鍵煞車，按住空白鍵使用山葵加速。手機可直接使用觸控按鈕。
 
 跟在對手後方補充山葵，趁直線路段加速超車。綠色箭頭能加速，橘色跳台會讓壽司盤旋轉騰空。跳過茶杯和醬油漬，看到紅圈要閃開筷子。粉紅薑片能恢復平衡與新鮮度。名次、新鮮度和剩餘時間都會計入分數。
+
+## おい、それ俺の寿司だぞ！
+
+好きなお皿を選んで、90秒以内に新鮮なままVIP席の4番卓へ届けよう！ 左右キーで移動、上キーでジャンプ、下キーでブレーキ。スペースキーを押し続けると、わさびブーストで一気に加速。スマホでは画面下のボタンで操作できます。
+
+前のお皿にぴったりついてわさびを補充し、直線で追い抜こう。湯のみとしょうゆはジャンプでかわして、赤い丸が見えたらお箸に注意！ ピンクのガリを取ると鮮度とバランスが回復します。順位、鮮度、残り時間でスコアが決まります。
 
 ## Build and checks
 

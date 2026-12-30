@@ -74,14 +74,25 @@
    function box(x,y,w,h,d,m){const obj=new T.Mesh(new T.BoxGeometry(w,h,d),m);obj.position.set(x,y,0);group.add(obj);return obj;}
    for(const sign of [-1,1]){box(sign*5.77,3,.46,6,.4,post);for(const y of [.21,4.88,5.2,5.95])box(sign*5.77,y,.49,.12,.45,gold);}
    box(0,5.63,12.8,.38,.50,post);box(0,5.84,13.2,.09,.54,gold);
-   const board=image(1024,256,(c,w,h)=>{
+   const board=image(1024,256,()=>{});
+   box(0,5.3,8.15,2,.6,new T.MeshBasicMaterial({map:board}));
+   // Redraw the same texture only on the first frame or after a language change.
+   let previous;
+   return function updateBoard(lang){
+     if(previous===lang)return;
+     previous=lang;
+     const c=board.image.getContext('2d'),w=board.image.width,h=board.image.height;
      c.fillStyle='#861902';c.fillRect(0,0,w,h);c.strokeStyle='#ffd886';c.lineWidth=9;c.strokeRect(6,6,w-12,h-12);
      c.lineWidth=2;c.strokeRect(18,18,w-36,h-36);
-     c.textAlign='center';c.fillStyle='#fff3d3';c.font='800 139px Barlow, sans-serif';c.fillText('VIP  BOOTH  4',512,157,930);
-     c.fillStyle='#ffd77c';c.font='800 48px Space, sans-serif';c.fillText('F  I  N  I  S  H',512,221);
+     const ja=lang==='ja';
+     const font=ja?'"Hiragino Sans", "Yu Gothic", "Noto Sans JP", sans-serif':'Barlow, sans-serif';
+     c.textAlign='center';c.fillStyle='#fff3d3';c.font=ja?'800 108px '+font:'800 139px '+font;
+     c.fillText(ja?'VIP席 4番卓':'VIP  BOOTH  4',512,157,ja?636:930);
+     c.fillStyle='#ffd77c';c.font='800 48px '+(ja?font:'Space, sans-serif');
+     c.fillText(ja?'ゴ ー ル':'F  I  N  I  S  H',512,221);
      for(let d of [-1,1])for(let i=0;i<3;i++)for(let k=0;k<4;k++)if((i+k)%2)c.fillRect(512+d*(350+i*34)-17,60+k*34,34,34);
-   });
-   box(0,5.3,8.15,2,.6,new T.MeshBasicMaterial({map:board}));
+     board.needsUpdate=true;
+   };
  }
  // Reduced resolution reflection camera with an oblique clip plane at the belt.
  // The rail, decals and belt itself stay out of the reflection pass.
@@ -135,7 +146,8 @@
    const pieces=[strip(route,Array.from({length:23},(_,i)=>[(i-11)*11.3/22,0,i/22]),mat,11.3)];
    const rail=new T.MeshBasicMaterial({map:image(128,512,handrail),side:T.DoubleSide});
    for(let d of [-1,1])pieces.push(strip(route,[[5.58,-.62,0],[5.58,.072,.18],[5.62,.15,.29],[5.67,.17,.41],[5.86,.17,.63],[5.93,.116,.8],[5.93,-.62,1]].map(([x,y,u])=>[x*d,y,u]),rail,5.65));
-   surface.add(...pieces);gate(surface,route,1.65,false);gate(surface,route,1080,true);
+   surface.add(...pieces);gate(surface,route,1.65,false);
+   const updateBoard=gate(surface,route,1080,true);
    function reflect(renderer,camera,look,allow){
      uniforms.refOn.value=allow?1:0;
      if(!allow)return;
@@ -152,7 +164,9 @@
      const old=renderer.getRenderTarget();surface.visible=false;renderer.setRenderTarget(target);
      renderer.clear();renderer.render(scene,virtual);renderer.setRenderTarget(old);surface.visible=true;
    }
-   return {update(s,time,night){uniforms.flow.value=(time*.19)%1;uniforms.night.value=night;
+   return {update(s,time,night,lang='en'){
+     updateBoard(lang);
+     uniforms.flow.value=(time*.19)%1;uniforms.night.value=night;
      for(const part of pieces)part.geometry.setDrawRange(Math.max(0,Math.floor((s+8)*2))*part.userData.indices,256*part.userData.indices);
    },reflect};
  }

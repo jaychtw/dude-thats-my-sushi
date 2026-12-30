@@ -28,7 +28,18 @@ async function smoke(browser,touch){
     });
     console.log(viewport,renderer);
     const status=page.locator('#status');
+    if(touch){
+      await press('lang-ja');
+      await page.waitForFunction(()=>document.documentElement.lang==='ja');
+      await page.reload();
+      await button('race').waitFor();
+      assert.equal(await button('lang-ja').getAttribute('aria-pressed'),'true');
+      assert.equal(await button('help').getAttribute('aria-label'),'遊び方');
+      await press('help');
+      await press('choose');
+    }
     const initial=await status.textContent();
+    if(touch)assert.match(initial,/サーモン/);
     await press('plate4');
     assert.notEqual(await status.textContent(),initial,'direct selection should change the plate');
     await press('next');
@@ -37,7 +48,7 @@ async function smoke(browser,touch){
     await button('pause').waitFor();
     // The game's clock caps elapsed time per frame on slow software renderers.
     // Observe the actual race start rather than sleeping for three wall seconds.
-    await page.waitForFunction(()=>document.getElementById('status').textContent==='Go!');
+    await page.waitForFunction(s=>document.getElementById('status').textContent===s,touch?'出発！':'Go!');
     if(touch){
       for(const id of ['left','right','brake','jump','boost']){
         const box=await button(id).boundingBox();
@@ -48,7 +59,13 @@ async function smoke(browser,touch){
     }else await page.keyboard.press('ArrowUp');
     await press('pause');
     await button('resume').waitFor();
-    assert.equal(await status.textContent(),'Paused');
+    assert.equal(await status.textContent(),touch?'一時停止中':'Paused');
+    if(touch){
+      await press('lang-zh-Hant');
+      await page.getByRole('button',{name:'繼續',exact:true}).waitFor();
+      await press('lang-ja');
+      await page.getByRole('button',{name:'レースに戻る',exact:true}).waitFor();
+    }
     assert.deepEqual(errors,[]);
     console.log('Selection, race start, jump and pause passed');
   }finally{await page.close();}
